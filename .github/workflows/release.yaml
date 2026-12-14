@@ -48,4 +48,4 @@ jobs:
           gh release create "$TAG" \
             --title "Release ${{ github.run_number }}" \
             --notes "Автоматическая сборка для Linux и Windows." \
-            artifacts/**/*
+            $(find artifacts -type f)
