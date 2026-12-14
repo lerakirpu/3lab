@@ -21,25 +21,11 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Run
-        shell: bash
-        run: |
-          exe=$(find build -maxdepth 3 -type f \( -name "lab3" -o -name "lab3.exe" \) | head -n 1)
-          if [ -z "$exe" ]; then
-            echo "Executable not found in build/"
-            exit 1
-          fi
-          echo "Running $exe"
-          "$exe"
-
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: lab3-${{ matrix.os }}
-          path: |
-            build/Release/lab3.exe
-            build/lab3.exe
-            build/lab3
+          path: build
 
   create-release:
     needs: build
