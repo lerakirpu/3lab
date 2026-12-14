@@ -21,26 +21,17 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Run
+      - name: Run tests
         shell: bash
         run: |
-          EXE=$(find build -type f \( -name "lab3" -o -name "lab3.exe" \) | head -n 1)
-          echo "Found executable: $EXE"
-          if [ -z "$EXE" ]; then
-            echo "::warning::Executable not found, skipping run"
-            exit 0
-          fi
-          echo "========== PROGRAM OUTPUT =========="
-          "$EXE"
-          echo "===================================="
+          cd build
+          ctest -C Release --output-on-failure
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: lab3-${{ matrix.os }}
-          path: |
-            build/**/lab3
-            build/**/lab3.exe
+          path: build
           if-no-files-found: ignore
 
   create-release:
@@ -52,17 +43,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Download artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ github.run_id }} --dir artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
 
       - name: Create Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          FILES=$(find artifacts -type f \( -name "lab3" -o -name "lab3.exe" \))
-          echo "Files to upload: $FILES"
+          echo "Artifacts content:"
+          ls -R artifacts
+          FILES=$(find artifacts -type f \( -name "lab3" -o -name "lab3.exe" \) | head -n 20)
+          echo "Found binaries: $FILES"
           if [ -z "$FILES" ]; then
             echo "No binaries found, creating release without assets"
             gh release create "$TAG" \
