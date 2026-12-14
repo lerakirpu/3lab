@@ -7,6 +7,7 @@ on:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -23,11 +24,22 @@ jobs:
       - name: Run
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            ./build/Release/lab3.exe
-          else
-            ./build/lab3
+          exe=$(find build -maxdepth 3 -type f \( -name "lab3" -o -name "lab3.exe" \) | head -n 1)
+          if [ -z "$exe" ]; then
+            echo "Executable not found in build/"
+            exit 1
           fi
+          echo "Running $exe"
+          "$exe"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab3-${{ matrix.os }}
+          path: |
+            build/Release/lab3.exe
+            build/lab3.exe
+            build/lab3
 
   create-release:
     needs: build
@@ -35,6 +47,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
@@ -42,3 +61,5 @@ jobs:
           name: Release ${{ github.run_number }}
           draft: false
           prerelease: false
+          files: |
+            artifacts/**/*
