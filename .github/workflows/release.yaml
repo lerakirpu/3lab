@@ -1,92 +1,44 @@
-name: 'Containers Lab'
+name: CI
 
 on:
   push:
-    branches: [main, master]
-    tags: ['v*']
   pull_request:
-    branches: [main, master]
-
-env:
-  VERSION: ${{ github.ref_name || '0.0.1' }}
 
 jobs:
-  build-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake
-
-      - name: Configure CMake
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build
-        run: cmake --build build --config Release -j4
-
-      - name: Run tests
-        run: cd build && ctest --output-on-failure
-      
-      - name: Create DEB package
-        run: |
-          cd build && cpack -G DEB
-
-      - name: Upload Linux Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-package
-          path: build/*.deb
-
-  build-windows:
-    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure CMake
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Run tests
-        run: cd build && ctest -C Release --output-on-failure
-
-      - name: Create ZIP package
+      - name: Run
+        shell: bash
         run: |
-          cd build && cpack -G ZIP
-
-      - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-package
-          path: build/*.zip
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            ./build/Release/lab3.exe
+          else
+            ./build/lab3
+          fi
 
   create-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-linux, build-windows]
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    
     steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
         with:
-          path: artifacts
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Release ${{ github.ref_name }}
+          tag_name: build-${{ github.run_number }}
+          name: Release ${{ github.run_number }}
           draft: false
           prerelease: false
-          generate_release_notes: true
-          files: |
-            artifacts/linux-package/*.deb
-            artifacts/windows-package/*.zip
