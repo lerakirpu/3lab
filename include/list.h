@@ -28,12 +28,13 @@ public:
     List() : head(nullptr), tail(nullptr), size_(0) {}
     
     // Копирующий конструктор 
+    // принимает константную ссылку на другой список
     List(const List& other) : head(nullptr), tail(nullptr), size_(0) {
         // Используем push_back для добавления каждого элемента
         Node* current = other.head;
         while (current) {
             push_back(current->data);  // Создаем копию каждого элемента
-            current = current->next;
+            current = current->next;   // переходим к следующему узлу
         }
     }
     
@@ -75,7 +76,7 @@ public:
             // Обнуляем указатели исходного списка
             other.head = nullptr;
             other.tail = nullptr;
-            other.size_ = 0;
+            other.size_ = 0;   // Сбрасываем размер исходного списка до нуля
         }
         return *this;
     }
@@ -222,7 +223,6 @@ public:
     
     // Удаление элемента по позиции
     void erase(size_t pos) {
-        // Проверка корректности позиции
         if (pos >= size_) {
             throw std::out_of_range("Позиция удаления вне диапазона");
         }
@@ -262,7 +262,7 @@ public:
     // Вложенный класс итератора для обхода списка
     class iterator {
     private:
-        Node* current;
+        Node* current;  // Указатель на текущий узел
         
     public:
         // Конструктор итератора

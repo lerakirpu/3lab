@@ -46,9 +46,9 @@ public:
     Vector(Vector&& other) noexcept 
         : data(other.data), size_(other.size_), capacity_(other.capacity_) {
         // Обнуляем указатели исходного вектора, чтобы избежать двойного удаления
-        other.data = nullptr;
-        other.size_ = 0;
-        other.capacity_ = 0;
+        other.data = nullptr;  // Обнуляем указатель
+        other.size_ = 0;  // Обнуляем размер
+        other.capacity_ = 0;  // Обнуляем вместимость
     }
     
     // Копирующий оператор присваивания
@@ -57,8 +57,8 @@ public:
         if (this != &other) {
             delete[] data;  // Освобождаем текущую память
             
-            size_ = other.size_;
-            capacity_ = other.capacity_;
+            size_ = other.size_;   // Сколько элементов нужно скопировать
+            capacity_ = other.capacity_;  // Сколько памяти нужно выделить
             data = new T[capacity_];  // Выделяем новую память
             
             // Копируем элементы
@@ -111,7 +111,7 @@ public:
     void push_back(const T& value) {
         // Проверяем, нужно ли увеличить емкость
         if (size_ >= capacity_) {
-            // Стратегия увеличения: если capacity == 0, устанавливаем в 2,
+            // если capacity == 0, устанавливаем в 2,
             // иначе удваиваем 
             size_t new_capacity = capacity_ == 0 ? 2 : capacity_ * 2;
             reallocate(new_capacity);  // Перевыделяем память с новой емкостью

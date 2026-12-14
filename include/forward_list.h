@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <utility>
 
-// Класс ForwardList
+// Шаблонный класс ForwardList
 template<typename T>
 class ForwardList {
 private:
@@ -31,7 +31,6 @@ public:
         Node* current = other.head;  // Указатель для обхода исходного списка
         Node* prev = nullptr;        // Указатель на последний созданный узел
         
-        // Поэлементное копирование всех узлов
         while (current) {
             Node* new_node = new Node(current->data);  // Создаем копию узла
             
@@ -70,7 +69,7 @@ public:
                 if (!head) {
                     head = new_node;
                 } else {
-                    prev->next = new_node;
+                    prev->next = new_node;  // Связываем предыдущий узел с новым
                 }
                 prev = new_node;
                 current = current->next;
@@ -115,7 +114,6 @@ public:
         Node* new_node = new Node(value);  // Создаем новый узел
         
         if (!head) {
-            // Если список пуст, новый узел становится головой
             head = new_node;
         } else {
             // Ищем последний узел
@@ -256,7 +254,7 @@ public:
         // Префиксный инкремент
         iterator& operator++() {
             if (current) {
-                current = current->next;  // Переходим к следующему узлу
+                current = current->next;  // перемещаем указатель на следующий узел
             }
             return *this;
         }
