@@ -46,15 +46,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          FILES=$(find artifacts -type f \( -name "lab3" -o -name "lab3.exe" \))
-          echo "Files to upload:"
-          echo "$FILES"
+          FILES=$(find artifacts -type f)
           if [ -z "$FILES" ]; then
-            echo "No binaries found! Listing artifacts:"
-            ls -R artifacts
+            echo "No files found!"
             exit 1
           fi
+          # Переименовываем файлы, добавляя ОС, чтобы избежать конфликтов
+          mkdir -p upload
+          for f in $FILES; do
+            OS_NAME=$(echo "$f" | sed 's|artifacts/lab3-||; s|/.*||')
+            BASE=$(basename "$f")
+            cp "$f" "upload/${OS_NAME}_${BASE}"
+          done
           gh release create "$TAG" \
             --title "Release ${{ github.run_number }}" \
             --notes "Автоматическая сборка для Linux и Windows." \
-            $FILES
+            upload/*
