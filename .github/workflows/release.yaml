@@ -25,7 +25,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lab3-${{ matrix.os }}
-          path: build
+          path: |
+            build/lab3
+            build/lab3.exe
+            build/Release/lab3.exe
 
   create-release:
     needs: build
@@ -45,7 +48,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
+          FILES=$(find artifacts -type f \( -name "lab3" -o -name "lab3.exe" \))
+          echo "Files to upload:"
+          echo "$FILES"
+          if [ -z "$FILES" ]; then
+            echo "No binaries found!"
+            exit 1
+          fi
           gh release create "$TAG" \
             --title "Release ${{ github.run_number }}" \
             --notes "Автоматическая сборка для Linux и Windows." \
-            $(find artifacts -type f)
+            $FILES
