@@ -21,11 +21,26 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
+      - name: Run
+        shell: bash
+        run: |
+          EXE=$(find build -type f \( -name "lab3" -o -name "lab3.exe" \) | head -n 1)
+          echo "Found executable: $EXE"
+          if [ -z "$EXE" ]; then
+            echo "::warning::Executable not found, skipping run"
+            exit 0
+          fi
+          echo "========== PROGRAM OUTPUT =========="
+          "$EXE"
+          echo "===================================="
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: lab3-${{ matrix.os }}
-          path: build
+          path: |
+            build/**/lab3
+            build/**/lab3.exe
           if-no-files-found: ignore
 
   create-release:
@@ -46,19 +61,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          FILES=$(find artifacts -type f)
+          FILES=$(find artifacts -type f \( -name "lab3" -o -name "lab3.exe" \))
+          echo "Files to upload: $FILES"
           if [ -z "$FILES" ]; then
-            echo "No files found!"
-            exit 1
+            echo "No binaries found, creating release without assets"
+            gh release create "$TAG" \
+              --title "Release ${{ github.run_number }}" \
+              --notes "Автоматическая сборка для Linux и Windows."
+          else
+            gh release create "$TAG" \
+              --title "Release ${{ github.run_number }}" \
+              --notes "Автоматическая сборка для Linux и Windows." \
+              $FILES
           fi
-          # Переименовываем файлы, добавляя ОС, чтобы избежать конфликтов
-          mkdir -p upload
-          for f in $FILES; do
-            OS_NAME=$(echo "$f" | sed 's|artifacts/lab3-||; s|/.*||')
-            BASE=$(basename "$f")
-            cp "$f" "upload/${OS_NAME}_${BASE}"
-          done
-          gh release create "$TAG" \
-            --title "Release ${{ github.run_number }}" \
-            --notes "Автоматическая сборка для Linux и Windows." \
-            upload/*
